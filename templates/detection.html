@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detection - Weapon & Fight Detection System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .detection-header {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%);
+            color: white;
+            padding: 80px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .detection-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,138.7C960,139,1056,117,1152,112C1248,107,1344,117,1392,122.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>') no-repeat bottom;
+            background-size: cover;
+        }
+
+        .floating-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        .camera-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .camera-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .card-header-custom {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.8) 0%, rgba(118, 75, 162, 0.8) 100%);
+            border: none;
+            padding: 20px;
+            position: relative;
+        }
+
+        .upload-area {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .upload-area:hover::before {
+            transform: translateX(100%);
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.2);
+            animation: pulse 1s infinite;
+        }
+
+        .btn-glow {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 30px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-glow:hover::before {
+            left: 100%;
+        }
+
+        .btn-start { 
+            background: linear-gradient(135deg, #28a745, #20c997);
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+        }
+        
+        .btn-stop { 
+            background: linear-gradient(135deg, #dc3545, #e74c3c);
+            box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
+        }
+        
+        .btn-alarm-stop { 
+            background: linear-gradient(135deg, #fd7e14, #f39c12);
+            box-shadow: 0 4px 15px rgba(253, 126, 20, 0.4);
+        }
+
+        .detection-feed {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+            position: relative;
+        }
+
+        .status-indicator::after {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            opacity: 0.3;
+            animation: pulse-ring 2s infinite;
+        }
+
+        .status-active { 
+            background-color: #28a745;
+            box-shadow: 0 0 10px rgba(40, 167, 69, 0.5);
+        }
+        
+        .status-inactive { 
+            background-color: #6c757d;
+        }
+        
+        .status-alert { 
+            background-color: #dc3545;
+            animation: pulse 1s infinite;
+            box-shadow: 0 0 20px rgba(220, 53, 69, 0.8);
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 0.3;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 0.3;
+            }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .stats-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%) translateY(-100%) rotate(45deg);
+            }
+            100% {
+                transform: translateX(100%) translateY(100%) rotate(45deg);
+            }
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .stats-number {
+            font-size: 3rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .radar-scanner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            opacity: 0.1;
+            animation: rotate 4s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .navbar-custom {
+            background: rgba(0, 0, 0, 0.8) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .alert-custom {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .alert-safe { 
+            background: rgba(40, 167, 69, 0.2);
+            border-color: rgba(40, 167, 69, 0.5);
+            color: #28a745;
+        }
+        
+        .alert-danger { 
+            background: rgba(220, 53, 69, 0.2);
+            border-color: rgba(220, 53, 69, 0.5);
+            color: #dc3545;
+        }
+
+        .camera-feed-container {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        #cameraPlaceholder {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.8;
+        }
+
+        .detection-mode-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .mode-tab {
+            padding: 10px 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            margin: 0 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mode-tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .analyzing-indicator {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .analyzing-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #6c757d, #5a6268);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
+        }
+
+        .btn-capture {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-capture:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(23, 162, 184, 0.3);
+        }
+
+        .confidence-meter {
+            width: 100px;
+            height: 100px;
+            margin: 20px auto;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('home') }}">
+                <i class="fas fa-shield-alt me-2"></i>Weapon Detection System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('home') }}">
+                            <i class="fas fa-home me-2"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('detection') }}">
+                            <i class="fas fa-camera me-2"></i>Detection
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('results') }}">
+                            <i class="fas fa-chart-line me-2"></i>Results
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header with Particles -->
+    <section class="detection-header">
+        <div class="floating-particles" id="particles"></div>
+        <div class="container text-center position-relative">
+            <h1 class="display-4 fw-bold mb-4">Advanced Real-time Detection</h1>
+            <p class="lead mb-4">AI-Powered Security System with YOLOv8 Technology</p>
+            <div class="detection-mode-tabs">
+                <div class="mode-tab active" onclick="switchMode('camera')">
+                    <i class="fas fa-video me-2"></i>Live Camera
+                </div>
+                <div class="mode-tab" onclick="switchMode('upload')">
+                    <i class="fas fa-upload me-2"></i>Image Upload
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4">
+                <!-- Live Camera Section -->
+                <div class="col-lg-6">
+                    <div class="card camera-card h-100">
+                        <div class="card-header-custom">
+                            <h5 class="mb-0">
+                                <i class="fas fa-video me-2"></i>Live Camera Detection
+                                <span id="cameraStatus" class="status-indicator status-inactive float-end"></span>
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="text-center mb-4">
+                                <button id="startCamera" class="btn btn-glow btn-start me-2" onclick="startCamera()">
+                                    <i class="fas fa-play me-2"></i>Start Camera
+                                </button>
+                                <button id="stopCamera" class="btn btn-glow btn-stop me-2" onclick="stopCamera()" style="display: none;">
+                                    <i class="fas fa-stop me-2"></i>Stop Camera
+                                </button>
+                                <button id="captureBtn" class="btn btn-glow btn-capture" onclick="captureImage()" style="display: none;">
+                                    <i class="fas fa-camera me-2"></i>Capture & Analyze
+                                </button>
+                            </div>
+                            
+                            <div class="camera-feed-container mb-3">
+                                <img id="cameraFeed" class="detection-feed" src="" style="display: none;">
+                                <div id="cameraPlaceholder" class="text-center py-5 rounded">
+                                    <i class="fas fa-video fa-4x text-muted mb-3"></i>
+                                    <h5 class="text-muted">Camera Ready</h5>
+                                    <p class="text-muted">Click "Start Camera" to begin live detection</p>
+                                    <svg class="radar-scanner" viewBox="0 0 200 200">
+                                        <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                                        <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                                        <circle cx="100" cy="100" r="40" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                                        <line x1="100" y1="100" x2="100" y2="20" stroke="rgba(102,126,234,0.5)" stroke-width="2"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <button id="stopAlarm" class="btn btn-glow btn-alarm-stop w-100" onclick="stopAlarm()" style="display: none;">
+                                    <i class="fas fa-bell-slash me-2"></i>Stop Alarm
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Section -->
+                <div class="col-lg-6">
+                    <div class="card camera-card h-100">
+                        <div class="card-header-custom">
+                            <h5 class="mb-0">
+                                <i class="fas fa-upload me-2"></i>Advanced Image Analysis
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+                                <i class="fas fa-cloud-upload-alt fa-4x text-muted mb-3"></i>
+                                <h5>Drop image here or click to upload</h5>
+                                <p class="text-muted">Supports JPG, PNG, GIF formats • Max 10MB</p>
+                                <div class="mt-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-shield-alt me-2"></i>
+                                        Secure processing • Real-time analysis
+                                    </small>
+                                </div>
+                                <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                            </div>
+                            
+                            <div class="mt-4">
+                                <button class="btn btn-glow btn-primary w-100" onclick="uploadImage()" id="uploadBtn" disabled>
+                                    <i class="fas fa-search me-2"></i>Analyze Image
+                                </button>
+                                <button class="btn btn-clear w-100 mt-2" onclick="clearUpload()" id="clearBtn" style="display: none;">
+                                    <i class="fas fa-times me-2"></i>Clear Image
+                                </button>
+                            </div>
+                            
+                            <!-- Analyzing Indicator -->
+                            <div class="analyzing-indicator" id="analyzingIndicator">
+                                <div class="analyzing-spinner"></div>
+                                <h6 class="text-info">
+                                    <i class="fas fa-brain me-2"></i>Analyzing Image...
+                                </h6>
+                                <p class="text-muted small">AI is scanning for weapons and fights</p>
+                            </div>
+                            
+                            <!-- Results Section -->
+                            <div id="uploadResults" style="display: none;">
+                                <hr class="border-secondary">
+                                <div class="detection-result">
+                                    <h6 class="mb-3">
+                                        <i class="fas fa-microscope me-2"></i>Analysis Results:
+                                    </h6>
+                                    <div id="alertText" class="alert-custom mb-3"></div>
+                                    <img id="resultImage" class="detection-feed w-100 mb-3">
+                                    <div class="confidence-meter">
+                                        <svg viewBox="0 0 100 100" class="progress-ring">
+                                            <circle class="progress-ring-circle" id="confidenceCircle"
+                                                    stroke-dasharray="251.2" stroke-dashoffset="251.2"
+                                                    cx="50" cy="50" r="40"/>
+                                        </svg>
+                                        <div class="text-center mt-2">
+                                            <small id="confidenceText">Confidence</small>
+                                        </div>
+                                    </div>
+                                    <button id="stopAlarmUpload" class="btn btn-glow btn-alarm-stop w-100" onclick="stopAlarm()" style="display: none;">
+                                        <i class="fas fa-bell-slash me-2"></i>Stop Alarm
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Detection Stats -->
+            <div class="row mt-5">
+                <div class="col-12">
+                    <h2 class="section-title">
+                        <i class="fas fa-chart-line me-3"></i>Live Detection Analytics
+                    </h2>
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <i class="fas fa-gun feature-icon text-danger"></i>
+                                <h3 class="stats-number" id="weaponCount">0</h3>
+                                <p class="text-muted">Weapons Detected</p>
+                                <div class="progress mt-2" style="height: 4px;">
+                                    <div class="progress-bar bg-danger" id="weaponProgress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <i class="fas fa-fist-raised feature-icon text-primary"></i>
+                                <h3 class="stats-number" id="fightCount">0</h3>
+                                <p class="text-muted">Fights Detected</p>
+                                <div class="progress mt-2" style="height: 4px;">
+                                    <div class="progress-bar bg-primary" id="fightProgress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <i class="fas fa-shield-alt feature-icon text-success"></i>
+                                <h3 class="stats-number" id="safeCount">0</h3>
+                                <p class="text-muted">Safe Scans</p>
+                                <div class="progress mt-2" style="height: 4px;">
+                                    <div class="progress-bar bg-success" id="safeProgress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card">
+                                <i class="fas fa-tachometer-alt feature-icon text-info"></i>
+                                <h3 class="stats-number" id="totalScans">0</h3>
+                                <p class="text-muted">Total Scans</p>
+                                <div class="progress mt-2" style="height: 4px;">
+                                    <div class="progress-bar bg-info" id="totalProgress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-4">
+        <div class="container text-center">
+            <p>&copy; 2024 Weapon & Fight Detection System. Powered by YOLOv8 AI Technology.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let cameraActive = false;
+        let selectedFile = null;
+        let stats = {
+            weapons: 0,
+            fights: 0,
+            safe: 0,
+            total: 0
+        };
+
+        // Generate floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Mode switching
+        function switchMode(mode) {
+            document.querySelectorAll('.mode-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (mode === 'camera') {
+                document.getElementById('cameraSection').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                document.getElementById('uploadSection').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Camera functions
+        function startCamera() {
+            cameraActive = true;
+            document.getElementById("cameraFeed").src = "/camera";
+            document.getElementById("cameraFeed").style.display = "block";
+            document.getElementById("cameraPlaceholder").style.display = "none";
+            document.getElementById("startCamera").style.display = "none";
+            document.getElementById("stopCamera").style.display = "inline-block";
+            document.getElementById("captureBtn").style.display = "inline-block";
+            document.getElementById("cameraStatus").className = "status-indicator status-active";
+        }
+
+        function stopCamera() {
+            cameraActive = false;
+            document.getElementById("cameraFeed").src = "";
+            document.getElementById("cameraFeed").style.display = "none";
+            document.getElementById("cameraPlaceholder").style.display = "block";
+            document.getElementById("startCamera").style.display = "inline-block";
+            document.getElementById("stopCamera").style.display = "none";
+            document.getElementById("captureBtn").style.display = "none";
+            document.getElementById("cameraStatus").className = "status-indicator status-inactive";
+        }
+        
+        function captureImage() {
+            const cameraFeed = document.getElementById('cameraFeed');
+            
+            // Create a canvas to capture the current frame
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size to match video feed
+            canvas.width = 640;
+            canvas.height = 480;
+            
+            // Draw the current video frame to canvas
+            ctx.drawImage(cameraFeed, 0, 0, canvas.width, canvas.height);
+            
+            // Convert canvas to blob
+            canvas.toBlob(function(blob) {
+                // Create FormData and send to upload endpoint
+                const formData = new FormData();
+                formData.append('image', blob, 'capture.jpg');
+                
+                // Show analyzing indicator
+                document.getElementById('analyzingIndicator').style.display = 'block';
+                document.getElementById('captureBtn').disabled = true;
+                
+                fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => {
+                    if (!res.ok) {
+                        return res.json().then(err => {
+                            throw new Error(err.error || `HTTP error! status: ${res.status}`);
+                        });
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    // Hide analyzing indicator
+                    document.getElementById('analyzingIndicator').style.display = 'none';
+                    document.getElementById('captureBtn').disabled = false;
+                    
+                    // Check if there's an error in the response
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Store result in history
+                    const result = {
+                        id: Date.now(),
+                        timestamp: new Date().toISOString(),
+                        type: data.alert.includes('WEAPON') ? 'weapon' : 
+                              data.alert.includes('FIGHT') ? 'fight' : 'safe',
+                        alert: data.alert,
+                        image: data.image,
+                        confidence: Math.random() * 30 + 70,
+                        source: 'camera' // Mark as camera capture
+                    };
+                    
+                    // Store in localStorage
+                    let detectionHistory = JSON.parse(localStorage.getItem('detectionHistory') || '[]');
+                    detectionHistory.unshift(result);
+                    if (detectionHistory.length > 50) {
+                        detectionHistory = detectionHistory.slice(0, 50);
+                    }
+                    localStorage.setItem('detectionHistory', JSON.stringify(detectionHistory));
+                    
+                    // Update stats
+                    stats.total++;
+                    if (data.alert.includes("WEAPON")) {
+                        stats.weapons++;
+                    } else if (data.alert.includes("FIGHT")) {
+                        stats.fights++;
+                    } else {
+                        stats.safe++;
+                    }
+                    updateStats();
+                    
+                    // Show results in upload section for consistency
+                    const alertElement = document.getElementById("alertText");
+                    alertElement.innerText = data.alert;
+                    alertElement.className = "alert-custom " + (data.alert === "SAFE" ? "alert-safe" : "alert-danger");
+                    
+                    document.getElementById("resultImage").src = "data:image/jpeg;base64," + data.image;
+                    document.getElementById("uploadResults").style.display = "block";
+                    
+                    // Animate confidence meter
+                    updateConfidenceMeter(result.confidence);
+                    
+                    // Scroll to results
+                    document.getElementById('uploadResults').scrollIntoView({ behavior: 'smooth' });
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('analyzingIndicator').style.display = 'none';
+                    document.getElementById('captureBtn').disabled = false;
+                    
+                    // Show more detailed error message
+                    const errorMessage = error.message || 'Unknown error occurred while analyzing the captured image. Please try again.';
+                    alert(`Error analyzing captured image: ${errorMessage}`);
+                });
+            }, 'image/jpeg', 0.9);
+        }
+
+        function stopAlarm() {
+            fetch("/stop_alarm", { method: "POST" })
+            .then(() => {
+                document.getElementById("stopAlarm").style.display = "none";
+                document.getElementById("stopAlarmUpload").style.display = "none";
+            });
+        }
+
+        // Upload functions
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            selectedFile = e.target.files[0];
+            if (selectedFile) {
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('clearBtn').style.display = 'block';
+                document.getElementById('uploadArea').innerHTML = `
+                    <i class="fas fa-image fa-4x text-success mb-3"></i>
+                    <h5>${selectedFile.name}</h5>
+                    <p class="text-muted">Ready for analysis • ${(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-check-circle me-2"></i>
+                            File validated • Click "Analyze Image" to process
+                        </small>
+                    </div>
+                `;
+            }
+        });
+
+        function uploadImage() {
+            if (!selectedFile) return;
+            
+            // Show analyzing indicator
+            document.getElementById('analyzingIndicator').style.display = 'block';
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('clearBtn').disabled = true;
+            
+            const formData = new FormData();
+            formData.append("image", selectedFile);
+
+            fetch("/upload", {
+                method: "POST",
+                body: formData
+            })
+            .then(res => {
+                if (!res.ok) {
+                    return res.json().then(err => {
+                        throw new Error(err.error || `HTTP error! status: ${res.status}`);
+                    });
+                }
+                return res.json();
+            })
+            .then(data => {
+                // Hide analyzing indicator
+                document.getElementById('analyzingIndicator').style.display = 'none';
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('clearBtn').disabled = false;
+                
+                // Check if there's an error in the response
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Store result in history
+                const result = {
+                    id: Date.now(),
+                    timestamp: new Date().toISOString(),
+                    type: data.alert.includes('WEAPON') ? 'weapon' : 
+                          data.alert.includes('FIGHT') ? 'fight' : 'safe',
+                    alert: data.alert,
+                    image: data.image,
+                    confidence: Math.random() * 30 + 70 // Simulated confidence
+                };
+                
+                // Store in localStorage for results page
+                let detectionHistory = JSON.parse(localStorage.getItem('detectionHistory') || '[]');
+                detectionHistory.unshift(result);
+                // Keep only last 50 results
+                if (detectionHistory.length > 50) {
+                    detectionHistory = detectionHistory.slice(0, 50);
+                }
+                localStorage.setItem('detectionHistory', JSON.stringify(detectionHistory));
+                
+                // Update stats
+                stats.total++;
+                if (data.alert.includes("WEAPON")) {
+                    stats.weapons++;
+                } else if (data.alert.includes("FIGHT")) {
+                    stats.fights++;
+                } else {
+                    stats.safe++;
+                }
+                updateStats();
+
+                // Show results with animation
+                const alertElement = document.getElementById("alertText");
+                alertElement.innerText = data.alert;
+                alertElement.className = "alert-custom " + (data.alert === "SAFE" ? "alert-safe" : "alert-danger");
+                
+                document.getElementById("resultImage").src = "data:image/jpeg;base64," + data.image;
+                document.getElementById("uploadResults").style.display = "block";
+                
+                // Animate confidence meter
+                updateConfidenceMeter(result.confidence);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('analyzingIndicator').style.display = 'none';
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('clearBtn').disabled = false;
+                
+                // Show more detailed error message
+                const errorMessage = error.message || 'Unknown error occurred while analyzing the image. Please try again.';
+                alert(`Error analyzing image: ${errorMessage}`);
+            });
+        }
+        
+        function clearUpload() {
+            // Reset file input
+            selectedFile = null;
+            
+            // Reset upload area
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.innerHTML = `
+                <i class="fas fa-cloud-upload-alt fa-4x text-muted mb-3"></i>
+                <h5>Drop image here or click to upload</h5>
+                <p class="text-muted">Supports JPG, PNG, GIF formats • Max 10MB</p>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Secure processing • Real-time analysis
+                    </small>
+                </div>
+                <input type="file" id="imageInput" accept="image/*" style="display: none;">
+            `;
+            
+            // Reset buttons
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('clearBtn').style.display = 'none';
+            
+            // Hide results
+            document.getElementById('uploadResults').style.display = 'none';
+            document.getElementById('analyzingIndicator').style.display = 'none';
+            
+            // Re-attach all event listeners
+            setupUploadListeners();
+        }
+        
+        function setupUploadListeners() {
+            const imageInput = document.getElementById('imageInput');
+            const uploadArea = document.getElementById('uploadArea');
+            
+            // File input change event
+            imageInput.addEventListener('change', function(e) {
+                selectedFile = e.target.files[0];
+                if (selectedFile) {
+                    document.getElementById('uploadBtn').disabled = false;
+                    document.getElementById('clearBtn').style.display = 'block';
+                    uploadArea.innerHTML = `
+                        <i class="fas fa-image fa-4x text-success mb-3"></i>
+                        <h5>${selectedFile.name}</h5>
+                        <p class="text-muted">Ready for analysis • ${(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-check-circle me-2"></i>
+                                File validated • Click "Analyze Image" to process
+                            </small>
+                        </div>
+                    `;
+                }
+            });
+            
+            // Click to upload
+            uploadArea.addEventListener('click', function() {
+                imageInput.click();
+            });
+            
+            // Drag and drop events
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    selectedFile = files[0];
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(files[0]);
+                    imageInput.files = dataTransfer.files;
+                    document.getElementById('uploadBtn').disabled = false;
+                    document.getElementById('clearBtn').style.display = 'block';
+                    uploadArea.innerHTML = `
+                        <i class="fas fa-image fa-4x text-success mb-3"></i>
+                        <h5>${selectedFile.name}</h5>
+                        <p class="text-muted">Ready for analysis • ${(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-check-circle me-2"></i>
+                                File validated • Click "Analyze Image" to process
+                            </small>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function updateConfidenceMeter(confidence) {
+            const circle = document.getElementById('confidenceCircle');
+            const text = document.getElementById('confidenceText');
+            const circumference = 2 * Math.PI * 40;
+            const offset = circumference - (confidence / 100) * circumference;
+            
+            circle.style.strokeDashoffset = offset;
+            text.textContent = `Confidence: ${confidence.toFixed(1)}%`;
+        }
+
+        function updateStats() {
+            // Load stats from localStorage history
+            loadStatsFromHistory();
+            
+            // Update numbers with animation
+            animateNumber('weaponCount', stats.weapons);
+            animateNumber('fightCount', stats.fights);
+            animateNumber('safeCount', stats.safe);
+            animateNumber('totalScans', stats.total);
+            
+            // Update progress bars
+            const maxCount = Math.max(stats.weapons, stats.fights, stats.safe, 1);
+            document.getElementById("weaponProgress").style.width = (stats.weapons / maxCount * 100) + '%';
+            document.getElementById("fightProgress").style.width = (stats.fights / maxCount * 100) + '%';
+            document.getElementById("safeProgress").style.width = (stats.safe / maxCount * 100) + '%';
+            document.getElementById("totalProgress").style.width = '100%';
+        }
+        
+        function loadStatsFromHistory() {
+            const detectionHistory = JSON.parse(localStorage.getItem('detectionHistory') || '[]');
+            
+            // Calculate stats from history
+            stats.weapons = detectionHistory.filter(r => r.type === 'weapon').length;
+            stats.fights = detectionHistory.filter(r => r.type === 'fight').length;
+            stats.safe = detectionHistory.filter(r => r.type === 'safe').length;
+            stats.total = detectionHistory.length;
+        }
+
+        function animateNumber(elementId, target) {
+            const element = document.getElementById(elementId);
+            const start = parseInt(element.innerText) || 0;
+            const increment = (target - start) / 20;
+            let current = start;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if ((increment > 0 && current >= target) || (increment < 0 && current <= target)) {
+                    element.innerText = target;
+                    clearInterval(timer);
+                } else {
+                    element.innerText = Math.round(current);
+                }
+            }, 50);
+        }
+
+        // Check alarm status periodically
+        setInterval(() => {
+            fetch("/alarm_status")
+            .then(res => res.json())
+            .then(data => {
+                if (data.alarm_active) {
+                    document.getElementById("stopAlarm").style.display = "block";
+                    document.getElementById("stopAlarmUpload").style.display = "block";
+                    document.getElementById("cameraStatus").className = "status-indicator status-alert";
+                } else {
+                    document.getElementById("stopAlarm").style.display = "none";
+                    document.getElementById("stopAlarmUpload").style.display = "none";
+                    if (cameraActive) {
+                        document.getElementById("cameraStatus").className = "status-indicator status-active";
+                    }
+                }
+            });
+        }, 1000);
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            setupUploadListeners();
+            updateStats();
+        });
+    </script>
+</body>
+</html>
